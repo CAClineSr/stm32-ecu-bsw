@@ -1,0 +1,11 @@
+[package]
+name = "ecu-rtm-cm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Cortex-M3/M4/M7 real-time metrics, lock-free task guards, stack watermark, idle WFI measurement, anti-catch-up-storm PeriodicDeadline, and SWD Working-RAM calibration helpers."
+
+[dependencies]
+ecu-core = { workspace = true, default-features = false }
+cortex-m = { workspace = true }

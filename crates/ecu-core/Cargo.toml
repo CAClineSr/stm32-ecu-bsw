@@ -1,0 +1,18 @@
+[package]
+name = "ecu-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure #![no_std], zero-HAL automotive Basic Software primitives: CRC, wear-leveled NOR rings, XCP-on-CAN slave, RTM supervisor evaluator, LZ4, LIN 2.x parser, and COBS+postcard framing."
+
+[features]
+default = ["serde", "wire"]
+serde = ["dep:serde"]
+wire = ["serde", "dep:postcard", "dep:cobs", "dep:heapless"]
+
+[dependencies]
+serde = { workspace = true, optional = true }
+postcard = { workspace = true, optional = true }
+cobs = { workspace = true, optional = true }
+heapless = { workspace = true, optional = true }

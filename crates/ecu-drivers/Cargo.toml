@@ -1,0 +1,10 @@
+[package]
+name = "ecu-drivers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "MCU-agnostic embedded-hal 0.2 external automotive IC drivers: ADS1115 ADC, MCP4728 DAC, NCV7356 SW-CAN transceiver, and Winbond W25Qxx constants."
+
+[dependencies]
+embedded-hal-02 = { workspace = true }

@@ -1,0 +1,17 @@
+[package]
+name = "ecu-bsp-h723"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "STM32H723ZGT6 / FK723M1-ZGT6 Board Support Package & MCAL: clocks, ADC3 rail monitor, TIM2/TIM6/IWDG1 RTM backend, FDCAN1/2/3, USART3 LIN, OCTOSPI1 W25Q64, and Sector 7 Flash writer."
+
+[dependencies]
+ecu-core = { workspace = true, default-features = false }
+ecu-rtm-cm = { workspace = true }
+ecu-drivers = { workspace = true }
+cortex-m = { workspace = true }
+stm32h7xx-hal = { workspace = true }
+fdcan = { workspace = true }
+embedded-hal-02 = { workspace = true }
+embedded-storage = { workspace = true }

@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ecu-core",
+    "crates/ecu-rtm-cm",
+    "crates/ecu-drivers",
+    "crates/ecu-bsp-h723",
+    "crates/ecu-bsp-f103",
+]
+# Host-testable crates run by default with `cargo test` on x86_64.
+default-members = [
+    "crates/ecu-core",
+    "crates/ecu-rtm-cm",
+    "crates/ecu-drivers",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["ProjectCar Engineering"]
+rust-version = "1.80"
+
+[workspace.dependencies]
+# Core no_std & serialization
+heapless = { version = "0.8", default-features = false, features = ["serde"] }
+serde = { version = "1.0", default-features = false, features = ["derive"] }
+postcard = { version = "1.1", default-features = false }
+cobs = { version = "0.3", default-features = false }
+
+# Generic Cortex-M & embedded traits
+cortex-m = "0.7"
+embedded-hal = "1.0"
+embedded-hal-02 = { package = "embedded-hal", version = "0.2" }
+embedded-storage = "0.3"
+fugit = "0.3"
+nb = "1.1"
+
+# STM32H723 family (note: `stm32h735` covers H723/725/730/733/735)
+stm32h7xx-hal = { version = "0.16", features = ["stm32h735", "rt", "can", "xspi"] }
+fdcan = "0.2"
+
+# STM32F103C8T6 (Blue Pill) family
+stm32f1xx-hal = { version = "0.10", features = ["stm32f103", "medium", "rt"] }
+bxcan = "0.7"
+
+# Internal workspace crates
+ecu-core = { path = "crates/ecu-core", default-features = false }
+ecu-rtm-cm = { path = "crates/ecu-rtm-cm" }
+ecu-drivers = { path = "crates/ecu-drivers" }

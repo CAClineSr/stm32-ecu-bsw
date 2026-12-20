@@ -1,0 +1,15 @@
+[package]
+name = "ecu-bsp-f103"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "STM32F103C8T6 (Blue Pill) Board Support Package & MCAL: 72 MHz clocks, chained TIM2+TIM3 32-bit 1 MHz timer, TIM4/IWDG RTM supervisor, bxCAN, and Page 63 calibration Flash writer."
+
+[dependencies]
+ecu-core = { workspace = true, default-features = false }
+ecu-rtm-cm = { workspace = true }
+cortex-m = { workspace = true }
+stm32f1xx-hal = { workspace = true }
+bxcan = { workspace = true }
+embedded-hal-02 = { workspace = true }
