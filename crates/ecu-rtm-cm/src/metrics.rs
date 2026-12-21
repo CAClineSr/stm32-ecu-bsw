@@ -1,7 +1,7 @@
 //! Lock-free per-task execution metrics registry, RAII task/stall guards, and
 //! DWARF-compatible [`RtmLiveSnapshot`] layout.
 
-use core::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU8, Ordering};
+use portable_atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU8, Ordering};
 
 use ecu_core::rtm::{
     RtmResetReason, RtmSupervisionDecision, RtmSupervisorEvaluator, RtmTaskSpec,

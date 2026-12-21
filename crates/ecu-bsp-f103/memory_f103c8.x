@@ -13,4 +13,9 @@ SECTIONS
     KEEP(*(.cal_flash .cal_flash.*));
     . = ALIGN(4);
   } > CAL_FLASH
+
+  .rust_tooner (INFO) :
+  {
+    KEEP(*(.rust_tooner .rust_tooner.*));
+  }
 };

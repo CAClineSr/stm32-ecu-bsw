@@ -1,6 +1,6 @@
 # `stm32-ecu-bsw`
 
-Reusable, layered automotive Basic Software (BSW) workspace for STM32 bare-metal ECUs across **Cortex-M7 (`STM32H723ZGT6`)** and **Cortex-M3 (`STM32F103C8T6`)**.
+Reusable, layered automotive Basic Software (BSW) workspace for STM32 bare-metal ECUs across **Cortex-M7 (`STM32H723ZGT6`)**, **Cortex-M3 (`STM32F103C8T6`)**, and **Cortex-M0 (`STM32F042`)**.
 
 ## Crate Layering
 
@@ -49,21 +49,34 @@ ecu-bsp-f103   (STM32F103C8T6 / Blue Pill MCAL & BSP)
 
 ## Target Matrix
 
-| Crate | `x86_64` (host tests) | `thumbv7em-none-eabihf` (H723) | `thumbv7m-none-eabi` (F103) |
-|---|---|---|---|
-| `ecu-core` | yes | yes | yes (`--no-default-features` for minimal Flash) |
-| `ecu-rtm-cm` | yes (host stubs) | yes | yes |
-| `ecu-drivers` | yes | yes | yes |
-| `ecu-bsp-h723` | — | yes | — |
-| `ecu-bsp-f103` | — | — | yes |
+| Crate | `x86_64` (host tests) | `thumbv7em-none-eabihf` (H723) | `thumbv7m-none-eabi` (F103) | `thumbv6m-none-eabi` (F042) |
+|---|---|---|---|---|
+| `ecu-core` | yes | yes | yes (`--no-default-features` for minimal Flash) | yes (`--no-default-features`) |
+| `ecu-rtm-cm` | yes (host stubs) | yes | yes | yes (`portable-atomic`) |
+| `ecu-drivers` | yes | yes | yes | yes |
+| `ecu-tooner-gen` | yes (`build.rs` manifest emitter) | — | — | — |
+| `ecu-bsp-h723` | — | yes | — | — |
+| `ecu-bsp-f103` | — | — | yes | — |
+| `ecu-bsp-f042` | — | — | — | yes |
+
+## `RustTooner` Manifest Generation (`ecu-tooner-gen`)
+
+Each ECU firmware crate declares a `const TOONER_ECU_SPEC: ecu_core::tooner::ToonerEcuSpec` in its `*-core` crate and emits `rust_tooner.json` + `.rust_tooner (INFO)` ELF section in `build.rs`:
+
+```rust
+fn main() {
+    ecu_tooner_gen::emit_from_build_rs(&my_ecu_core::TOONER_ECU_SPEC).unwrap();
+}
+```
 
 ## Verification Commands
 
 ```bash
 cargo test
-cargo check -p ecu-core --no-default-features --target thumbv7m-none-eabi
-cargo check -p ecu-rtm-cm --target thumbv7m-none-eabi
-cargo check -p ecu-drivers --target thumbv7m-none-eabi
+cargo check -p ecu-core --no-default-features --target thumbv6m-none-eabi
+cargo check -p ecu-rtm-cm --target thumbv6m-none-eabi
+cargo check -p ecu-drivers --target thumbv6m-none-eabi
+cargo check -p ecu-bsp-f042 --target thumbv6m-none-eabi
 cargo check -p ecu-bsp-f103 --target thumbv7m-none-eabi
 cargo check -p ecu-bsp-h723 --target thumbv7em-none-eabihf
 ```

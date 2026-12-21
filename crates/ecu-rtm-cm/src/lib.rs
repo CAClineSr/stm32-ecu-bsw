@@ -66,4 +66,21 @@ mod tests {
         assert_eq!(snap.task_rate_hz[0], 10);
         assert_eq!(snap.cpu_load_pct_x10, 250); // 25.0% busy
     }
+
+    #[test]
+    fn rtm_live_snapshot_layout_matches_generic_decoder_formula() {
+        fn check<const N: usize>() {
+            let expected = ((8 + 2 * N + 3) & !3) + 24 * N + 20;
+            assert_eq!(
+                core::mem::size_of::<RtmLiveSnapshot<N>>(),
+                expected,
+                "size mismatch for N={N}"
+            );
+        }
+        check::<1>();
+        check::<2>();
+        check::<3>();
+        check::<4>();
+        check::<6>();
+    }
 }

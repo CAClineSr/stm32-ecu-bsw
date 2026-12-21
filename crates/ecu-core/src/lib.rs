@@ -11,6 +11,7 @@ pub mod lin;
 pub mod lz4;
 pub mod nvm;
 pub mod rtm;
+pub mod tooner;
 #[cfg(feature = "wire")]
 pub mod wire;
 pub mod xcp;

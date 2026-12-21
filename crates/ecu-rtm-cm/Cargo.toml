@@ -9,3 +9,4 @@ description = "Cortex-M3/M4/M7 real-time metrics, lock-free task guards, stack w
 [dependencies]
 ecu-core = { workspace = true, default-features = false }
 cortex-m = { workspace = true }
+portable-atomic = { workspace = true }

@@ -28,4 +28,9 @@ SECTIONS
     *(.axisram .axisram.*);
     . = ALIGN(8);
   } > AXISRAM
+
+  .rust_tooner (INFO) :
+  {
+    KEEP(*(.rust_tooner .rust_tooner.*));
+  }
 };

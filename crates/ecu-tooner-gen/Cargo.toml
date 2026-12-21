@@ -1,0 +1,11 @@
+[package]
+name = "ecu-tooner-gen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Host build.rs / xtask manifest generator that validates ToonerEcuSpec and emits rust_tooner.json + optional .rust_tooner ELF INFO section."
+
+[dependencies]
+ecu-core = { workspace = true, default-features = false }
+serde_json = { workspace = true }

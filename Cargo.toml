@@ -6,12 +6,15 @@ members = [
     "crates/ecu-drivers",
     "crates/ecu-bsp-h723",
     "crates/ecu-bsp-f103",
+    "crates/ecu-bsp-f042",
+    "crates/ecu-tooner-gen",
 ]
 # Host-testable crates run by default with `cargo test` on x86_64.
 default-members = [
     "crates/ecu-core",
     "crates/ecu-rtm-cm",
     "crates/ecu-drivers",
+    "crates/ecu-tooner-gen",
 ]
 
 [workspace.package]
@@ -30,6 +33,7 @@ cobs = { version = "0.3", default-features = false }
 
 # Generic Cortex-M & embedded traits
 cortex-m = "0.7"
+portable-atomic = { version = "1.10", default-features = false, features = ["critical-section"] }
 embedded-hal = "1.0"
 embedded-hal-02 = { package = "embedded-hal", version = "0.2" }
 embedded-storage = "0.3"
@@ -43,6 +47,12 @@ fdcan = "0.2"
 # STM32F103C8T6 (Blue Pill) family
 stm32f1xx-hal = { version = "0.10", features = ["stm32f103", "medium", "rt"] }
 bxcan = "0.7"
+
+# STM32F042 (Cortex-M0) family
+stm32f0 = { version = "0.15", features = ["stm32f0x2", "rt"] }
+
+# Host build.rs manifest generator
+serde_json = "1.0"
 
 # Internal workspace crates
 ecu-core = { path = "crates/ecu-core", default-features = false }

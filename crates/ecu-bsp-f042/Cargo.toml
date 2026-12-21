@@ -1,0 +1,14 @@
+[package]
+name = "ecu-bsp-f042"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "STM32F042 (Cortex-M0) Board Support Package & MCAL: 48 MHz HSI48/HSE clocks, native 32-bit TIM2 1 MHz timer, TIM14/IWDG RTM supervisor, bxCAN, and Page 31/15 calibration Flash writer."
+
+[dependencies]
+ecu-core = { workspace = true, default-features = false }
+ecu-rtm-cm = { workspace = true }
+cortex-m = { workspace = true }
+portable-atomic = { workspace = true }
+stm32f0 = { workspace = true }
