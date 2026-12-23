@@ -10,7 +10,7 @@ use stm32h7xx_hal::{
 use crate::w25q64_ospi::FlashError;
 
 /// Fixed physical Flash address of STM32H723 Sector 7 (`128 KiB`).
-pub const CAL_FLASH_SECTOR7_ADDR: u32 = 0x080E_0000;
+pub const CAL_FLASH_SECTOR7_ADDR: u32 = ecu_core::tooner::TOONER_BSP_H723.cal_flash_addr;
 const SECTOR7_OFFSET: u32 = 0x000E_0000;
 const SECTOR7_END: u32 = 0x0010_0000;
 const SECTOR7_SIZE: usize = (SECTOR7_END - SECTOR7_OFFSET) as usize;

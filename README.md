@@ -61,7 +61,7 @@ ecu-bsp-f103   (STM32F103C8T6 / Blue Pill MCAL & BSP)
 
 ## `RustTooner` Manifest Generation (`ecu-tooner-gen`)
 
-Each ECU firmware crate declares a `const TOONER_ECU_SPEC: ecu_core::tooner::ToonerEcuSpec` in its `*-core` crate and emits `rust_tooner.json` + `.rust_tooner (INFO)` ELF section in `build.rs`:
+Each ECU firmware crate declares a `const TOONER_ECU_SPEC: ecu_core::tooner::ToonerEcuSpec` in its `*-core` crate using the host-safe BSP constants in `ecu_core::tooner` (`TOONER_BSP_H723`, `TOONER_BSP_F103C8`, `TOONER_BSP_F103CB`, `TOONER_BSP_F042K6`, `TOONER_BSP_F042F6`, `TOONER_BSP_F042C6`, `TOONER_BSP_F042F4`) — without depending on any Cortex-M `ecu-bsp-*` crate in `*-core` or `[build-dependencies]` — and emits `rust_tooner.json` + `.rust_tooner (INFO)` ELF section in `build.rs`:
 
 ```rust
 fn main() {

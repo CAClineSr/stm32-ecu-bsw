@@ -5,9 +5,9 @@ use ecu_core::cal::CalibrationImage;
 use stm32f0::stm32f0x2 as pac;
 
 /// Last 1 KiB Flash page on a 32 KiB STM32F042x6.
-pub const CAL_FLASH_PAGE31_ADDR: u32 = 0x0800_7C00;
+pub const CAL_FLASH_PAGE31_ADDR: u32 = ecu_core::tooner::TOONER_BSP_F042K6.cal_flash_addr;
 /// Last 1 KiB Flash page on a 16 KiB STM32F042x4.
-pub const CAL_FLASH_PAGE15_ADDR: u32 = 0x0800_3C00;
+pub const CAL_FLASH_PAGE15_ADDR: u32 = ecu_core::tooner::TOONER_BSP_F042F4.cal_flash_addr;
 const PAGE_SIZE: usize = 1024;
 const FLASH_KEY1: u32 = 0x4567_0123;
 const FLASH_KEY2: u32 = 0xCDEF_89AB;

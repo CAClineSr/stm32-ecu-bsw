@@ -1,13 +1,20 @@
-//! Pure `#![no_std]` `const`-constructible `RustTooner` project/ECU descriptor types.
+//! Pure `#![no_std]` `const`-constructible `RustTooner` project/ECU descriptor types
+//! and canonical STM32 BSP target constants.
 //!
-//! Firmware crates and BSPs construct [`ToonerEcuSpec`] at compile time (using
-//! `core::mem::offset_of!`, `&SPECS`, and `BspToonerSpec`) and pass it to
-//! `ecu_tooner_gen::emit_from_build_rs` in `build.rs` to generate `rust_tooner.json`
-//! and an optional zero-Flash `.rust_tooner (INFO)` ELF section.
+//! Firmware `*-core` crates construct [`ToonerEcuSpec`] at compile time (using
+//! `core::mem::offset_of!`, `&SPECS`, and the host-safe `TOONER_BSP_*` constants
+//! defined here) and pass it to `ecu_tooner_gen::emit_from_build_rs` in `build.rs`
+//! to generate `rust_tooner.json` and an optional zero-Flash `.rust_tooner (INFO)`
+//! ELF section without pulling any Cortex-M HAL / `ecu-bsp-*` crate into host builds.
 
 use crate::rtm::RtmTaskSpec;
 
-/// Hardware target & calibration Flash geometry exported by each `ecu-bsp-*` crate.
+/// Hardware target & calibration Flash geometry descriptor for an STM32 BSP.
+///
+/// Canonical constants (`TOONER_BSP_H723`, `TOONER_BSP_F103C8`, `TOONER_BSP_F103CB`,
+/// `TOONER_BSP_F042K6`, `TOONER_BSP_F042F6`, `TOONER_BSP_F042C6`, `TOONER_BSP_F042F4`)
+/// live in `ecu-core` so host `build.rs` scripts and `*-core` crates can use them on
+/// Windows/Linux/macOS with zero HAL dependencies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BspToonerSpec {
     pub chip: &'static str,
@@ -20,6 +27,72 @@ pub struct BspToonerSpec {
     pub default_swd_speed_khz: u32,
     pub connect_under_reset: bool,
 }
+
+/// `RustTooner` hardware target & calibration Flash descriptor for STM32H723ZGT6 / FK723M1-ZGT6.
+pub const TOONER_BSP_H723: BspToonerSpec = BspToonerSpec {
+    chip: "STM32H723ZGTx",
+    target_triple: "thumbv7em-none-eabihf",
+    cal_flash_addr: 0x080E_0000,
+    cal_flash_region_size: 128 * 1024,
+    cal_flash_write_align: 32,
+    cal_flash_section: ".cal_flash",
+    cal_flash_label: "Sector 7 CAL_FLASH",
+    default_swd_speed_khz: 4000,
+    connect_under_reset: false,
+};
+
+/// `RustTooner` hardware target & calibration Flash descriptor for STM32F103C8T6 (64 KiB Flash).
+pub const TOONER_BSP_F103C8: BspToonerSpec = BspToonerSpec {
+    chip: "STM32F103C8Tx",
+    target_triple: "thumbv7m-none-eabi",
+    cal_flash_addr: 0x0800_FC00,
+    cal_flash_region_size: 1024,
+    cal_flash_write_align: 4,
+    cal_flash_section: ".cal_flash",
+    cal_flash_label: "Page 63 CAL_FLASH",
+    default_swd_speed_khz: 1000,
+    connect_under_reset: false,
+};
+
+/// `RustTooner` hardware target & calibration Flash descriptor for STM32F103CBT6 (128 KiB Flash).
+pub const TOONER_BSP_F103CB: BspToonerSpec = BspToonerSpec {
+    chip: "STM32F103CBTx",
+    target_triple: "thumbv7m-none-eabi",
+    cal_flash_addr: 0x0801_FC00,
+    cal_flash_region_size: 1024,
+    cal_flash_write_align: 4,
+    cal_flash_section: ".cal_flash",
+    cal_flash_label: "Page 127 CAL_FLASH",
+    default_swd_speed_khz: 1000,
+    connect_under_reset: false,
+};
+
+const fn make_f042_bsp(chip: &'static str, cal_flash_addr: u32, label: &'static str) -> BspToonerSpec {
+    BspToonerSpec {
+        chip,
+        target_triple: "thumbv6m-none-eabi",
+        cal_flash_addr,
+        cal_flash_region_size: 1024,
+        cal_flash_write_align: 4,
+        cal_flash_section: ".cal_flash",
+        cal_flash_label: label,
+        default_swd_speed_khz: 1000,
+        connect_under_reset: false,
+    }
+}
+
+/// `RustTooner` BSP descriptor for STM32F042K6T6 (32 KiB Flash, 6 KiB RAM).
+pub const TOONER_BSP_F042K6: BspToonerSpec =
+    make_f042_bsp("STM32F042K6Tx", 0x0800_7C00, "Page 31 CAL_FLASH");
+/// `RustTooner` BSP descriptor for STM32F042F6P6 (32 KiB Flash, 6 KiB RAM).
+pub const TOONER_BSP_F042F6: BspToonerSpec =
+    make_f042_bsp("STM32F042F6Px", 0x0800_7C00, "Page 31 CAL_FLASH");
+/// `RustTooner` BSP descriptor for STM32F042C6T6 (32 KiB Flash, 6 KiB RAM).
+pub const TOONER_BSP_F042C6: BspToonerSpec =
+    make_f042_bsp("STM32F042C6Tx", 0x0800_7C00, "Page 31 CAL_FLASH");
+/// `RustTooner` BSP descriptor for STM32F042F4P6 (16 KiB Flash, 6 KiB RAM).
+pub const TOONER_BSP_F042F4: BspToonerSpec =
+    make_f042_bsp("STM32F042F4Px", 0x0800_3C00, "Page 15 CAL_FLASH");
 
 /// Supported scalar types for calibration fields, axes, curves, and 2D tables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

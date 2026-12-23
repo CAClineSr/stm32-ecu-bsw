@@ -18,30 +18,3 @@ pub use clocks::{init_f042_hse_8mhz_clocks, init_f042_hsi48_clocks, PCLK_HZ, SYS
 pub use rtm_hw::{
     capture_reset_reason, configure_dbgmcu_freeze, init_micros_timer, now_us, F042RtmSupervisor,
 };
-
-const fn make_bsp(chip: &'static str, cal_flash_addr: u32, label: &'static str) -> ecu_core::tooner::BspToonerSpec {
-    ecu_core::tooner::BspToonerSpec {
-        chip,
-        target_triple: "thumbv6m-none-eabi",
-        cal_flash_addr,
-        cal_flash_region_size: 1024,
-        cal_flash_write_align: 4,
-        cal_flash_section: ".cal_flash",
-        cal_flash_label: label,
-        default_swd_speed_khz: 1000,
-        connect_under_reset: false,
-    }
-}
-
-/// `RustTooner` BSP descriptor for STM32F042K6T6 (32 KiB Flash, 6 KiB RAM).
-pub const TOONER_BSP_F042K6: ecu_core::tooner::BspToonerSpec =
-    make_bsp("STM32F042K6Tx", CAL_FLASH_PAGE31_ADDR, "Page 31 CAL_FLASH");
-/// `RustTooner` BSP descriptor for STM32F042F6P6 (32 KiB Flash, 6 KiB RAM).
-pub const TOONER_BSP_F042F6: ecu_core::tooner::BspToonerSpec =
-    make_bsp("STM32F042F6Px", CAL_FLASH_PAGE31_ADDR, "Page 31 CAL_FLASH");
-/// `RustTooner` BSP descriptor for STM32F042C6T6 (32 KiB Flash, 6 KiB RAM).
-pub const TOONER_BSP_F042C6: ecu_core::tooner::BspToonerSpec =
-    make_bsp("STM32F042C6Tx", CAL_FLASH_PAGE31_ADDR, "Page 31 CAL_FLASH");
-/// `RustTooner` BSP descriptor for STM32F042F4P6 (16 KiB Flash, 6 KiB RAM).
-pub const TOONER_BSP_F042F4: ecu_core::tooner::BspToonerSpec =
-    make_bsp("STM32F042F4Px", CAL_FLASH_PAGE15_ADDR, "Page 15 CAL_FLASH");

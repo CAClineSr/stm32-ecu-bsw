@@ -4,7 +4,7 @@ use ecu_core::cal::CalibrationImage;
 use stm32f1xx_hal::flash::{self, FlashSize, SectorSize};
 
 /// Fixed physical Flash address of the last 1 KiB page on a 64 KiB STM32F103C8T6.
-pub const CAL_FLASH_PAGE63_ADDR: u32 = 0x0800_FC00;
+pub const CAL_FLASH_PAGE63_ADDR: u32 = ecu_core::tooner::TOONER_BSP_F103C8.cal_flash_addr;
 const PAGE63_OFFSET: u32 = 0x0000_FC00;
 const PAGE63_SIZE: usize = 1024;
 

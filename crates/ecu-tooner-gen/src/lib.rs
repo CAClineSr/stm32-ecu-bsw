@@ -447,42 +447,6 @@ mod tests {
     use ecu_core::rtm::RtmTaskSpec;
     use ecu_core::tooner::*;
 
-    const TEST_BSP_H7: BspToonerSpec = BspToonerSpec {
-        chip: "STM32H723ZGTx",
-        target_triple: "thumbv7em-none-eabihf",
-        cal_flash_addr: 0x080E_0000,
-        cal_flash_region_size: 128 * 1024,
-        cal_flash_write_align: 32,
-        cal_flash_section: ".cal_flash",
-        cal_flash_label: "Sector 7 CAL_FLASH",
-        default_swd_speed_khz: 4000,
-        connect_under_reset: false,
-    };
-
-    const TEST_BSP_F103: BspToonerSpec = BspToonerSpec {
-        chip: "STM32F103C8Tx",
-        target_triple: "thumbv7m-none-eabi",
-        cal_flash_addr: 0x0800_FC00,
-        cal_flash_region_size: 1024,
-        cal_flash_write_align: 4,
-        cal_flash_section: ".cal_flash",
-        cal_flash_label: "Page 63 CAL_FLASH",
-        default_swd_speed_khz: 1000,
-        connect_under_reset: false,
-    };
-
-    const TEST_BSP_F042: BspToonerSpec = BspToonerSpec {
-        chip: "STM32F042K6Tx",
-        target_triple: "thumbv6m-none-eabi",
-        cal_flash_addr: 0x0800_7C00,
-        cal_flash_region_size: 1024,
-        cal_flash_write_align: 4,
-        cal_flash_section: ".cal_flash",
-        cal_flash_label: "Page 31 CAL_FLASH",
-        default_swd_speed_khz: 1000,
-        connect_under_reset: false,
-    };
-
     const fn make_valid_16b_cal(magic: u32, ver: u16, led_ms: u16) -> [u8; 16] {
         let m = magic.to_le_bytes();
         let v = ver.to_le_bytes();
@@ -550,7 +514,7 @@ mod tests {
             preserve_cal_on_flash: true,
             rtt_enabled: true,
             rtt_channel: 0,
-            bsp: TEST_BSP_F103,
+            bsp: TOONER_BSP_F103C8,
             rtm_symbol: Some("RTM_LIVE_RAM"),
             rtm_tasks: &TASKS,
             calibration: Some(ToonerCalSpec {
@@ -594,7 +558,7 @@ mod tests {
             preserve_cal_on_flash: false,
             rtt_enabled: true,
             rtt_channel: 0,
-            bsp: TEST_BSP_F042,
+            bsp: TOONER_BSP_F042K6,
             rtm_symbol: Some("RTM_LIVE_RAM"),
             rtm_tasks: &TASKS,
             calibration: None,
@@ -607,7 +571,7 @@ mod tests {
 
         // H723 check
         let mut h7_spec = f103_spec;
-        h7_spec.bsp = TEST_BSP_H7;
+        h7_spec.bsp = TOONER_BSP_H723;
         h7_spec.ecu_id = "h723-sup";
         let json_h7 = to_manifest_json(&h7_spec).expect("valid h723 manifest");
         let parsed_h7: Value = serde_json::from_str(&json_h7).unwrap();
@@ -641,7 +605,7 @@ mod tests {
             preserve_cal_on_flash: true,
             rtt_enabled: true,
             rtt_channel: 0,
-            bsp: TEST_BSP_F042,
+            bsp: TOONER_BSP_F042K6,
             rtm_symbol: None,
             rtm_tasks: &[],
             calibration: Some(ToonerCalSpec {
