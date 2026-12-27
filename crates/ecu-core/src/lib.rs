@@ -4,6 +4,7 @@
 
 #![no_std]
 
+pub mod blackbox;
 pub mod cal;
 pub mod can;
 pub mod crc;
@@ -16,6 +17,12 @@ pub mod tooner;
 pub mod wire;
 pub mod xcp;
 
+pub use blackbox::{
+    BlackboxBackendKind, BlackboxChunkResult, BlackboxCmd, BlackboxEntryHeader,
+    BlackboxFormatHint, BlackboxStatus, BlackboxStorage, BlackboxStorageInfo, BlackboxSwdCtrl,
+    BlackboxSwdServer, BLACKBOX_CTRL_SIZE, BLACKBOX_ENTRY_SIZE, BLACKBOX_MAGIC,
+    BLACKBOX_MAX_NAME_LEN, BLACKBOX_PROTO_VERSION,
+};
 pub use cal::{CalError, CalibrationImage};
 pub use can::CanChannelHealth;
 pub use crc::{crc16_ccitt, crc32_ieee, crc32_ieee_slice};
@@ -261,5 +268,128 @@ mod tests {
             }
         }
         assert_eq!(got, Some(msg));
+    }
+
+    #[test]
+    fn blackbox_mailbox_roundtrip() {
+        struct MockStore {
+            data: [u8; 10],
+            paused: bool,
+            deleted: Option<u32>,
+        }
+        impl BlackboxStorage for MockStore {
+            fn info(&mut self) -> BlackboxStorageInfo {
+                BlackboxStorageInfo {
+                    total_bytes: 1024,
+                    used_bytes: self.data.len() as u64,
+                    entry_count: 1,
+                    dropped_count: 0,
+                    state_flags: if self.paused {
+                        blackbox::BB_STATE_PAUSED
+                    } else {
+                        blackbox::BB_STATE_RECORDING | blackbox::BB_STATE_MEDIA_PRESENT
+                    },
+                }
+            }
+            fn list_entries(
+                &mut self,
+                start_index: u32,
+                out: &mut [BlackboxEntryHeader],
+            ) -> Result<usize, BlackboxStatus> {
+                if start_index > 0 || out.is_empty() {
+                    return Ok(0);
+                }
+                out[0] = BlackboxEntryHeader::new(
+                    7,
+                    b"LOG_0007.CLG",
+                    self.data.len() as u64,
+                    12345,
+                    BlackboxFormatHint::Clg,
+                    blackbox::BB_ENTRY_ACTIVE,
+                );
+                Ok(1)
+            }
+            fn read_chunk(
+                &mut self,
+                entry_id: u32,
+                offset: u64,
+                buf: &mut [u8],
+            ) -> Result<BlackboxChunkResult, BlackboxStatus> {
+                if entry_id != 7 {
+                    return Err(BlackboxStatus::NotFound);
+                }
+                let off = offset as usize;
+                if off >= self.data.len() {
+                    return Ok(BlackboxChunkResult {
+                        bytes_ready: 0,
+                        eof: true,
+                        active_file: false,
+                    });
+                }
+                let n = (self.data.len() - off).min(buf.len());
+                buf[..n].copy_from_slice(&self.data[off..off + n]);
+                Ok(BlackboxChunkResult {
+                    bytes_ready: n,
+                    eof: off + n == self.data.len(),
+                    active_file: true,
+                })
+            }
+            fn set_paused(&mut self, paused: bool) -> Result<(), BlackboxStatus> {
+                self.paused = paused;
+                Ok(())
+            }
+            fn delete_entry(&mut self, entry_id: u32) -> Result<(), BlackboxStatus> {
+                self.deleted = Some(entry_id);
+                Ok(())
+            }
+            fn clear_all(&mut self) -> Result<(), BlackboxStatus> {
+                self.deleted = Some(u32::MAX);
+                Ok(())
+            }
+        }
+
+        let mut store = MockStore {
+            data: *b"0123456789",
+            paused: false,
+            deleted: None,
+        };
+        let mut ctrl = BlackboxSwdCtrl::new(BlackboxBackendKind::Fat32Sd, 256);
+        let mut buf = [0u8; 256];
+        let mut srv = BlackboxSwdServer::new();
+
+        // ListEntries
+        ctrl.cmd = BlackboxCmd::ListEntries as u16;
+        ctrl.arg_entry_id = 0;
+        ctrl.arg_len = 0;
+        ctrl.req_seq = 1;
+        assert!(srv.poll(&mut ctrl, &mut buf, &mut store));
+        assert_eq!(ctrl.ack_seq, 1);
+        assert_eq!(ctrl.status, BlackboxStatus::Ok as u16);
+        assert_eq!(ctrl.bytes_ready as usize, BLACKBOX_ENTRY_SIZE);
+        assert_eq!(ctrl.resp_crc32, crc32_ieee(&buf[..BLACKBOX_ENTRY_SIZE]));
+        let hdr = BlackboxEntryHeader::from_le_bytes(&buf[..BLACKBOX_ENTRY_SIZE]).unwrap();
+        assert_eq!(hdr.entry_id, 7);
+        assert_eq!(&hdr.name[..hdr.name_len as usize], b"LOG_0007.CLG");
+        assert_eq!(hdr.format_hint, BlackboxFormatHint::Clg as u8);
+
+        // ReadChunk
+        ctrl.cmd = BlackboxCmd::ReadChunk as u16;
+        ctrl.arg_entry_id = 7;
+        ctrl.arg_offset = 4;
+        ctrl.arg_len = 16;
+        ctrl.req_seq = 2;
+        assert!(srv.poll(&mut ctrl, &mut buf, &mut store));
+        assert_eq!(ctrl.ack_seq, 2);
+        assert_eq!(ctrl.bytes_ready, 6);
+        assert_eq!(&buf[..6], b"456789");
+        assert_eq!(ctrl.resp_flags & blackbox::BB_RESP_EOF, blackbox::BB_RESP_EOF);
+        assert_eq!(ctrl.resp_crc32, crc32_ieee(b"456789"));
+
+        // Pause
+        ctrl.cmd = BlackboxCmd::Pause as u16;
+        ctrl.req_seq = 3;
+        assert!(srv.poll(&mut ctrl, &mut buf, &mut store));
+        assert!(store.paused);
+        assert_eq!(ctrl.state_flags & blackbox::BB_STATE_PAUSED, blackbox::BB_STATE_PAUSED);
     }
 }

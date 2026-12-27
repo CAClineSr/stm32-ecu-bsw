@@ -7,6 +7,7 @@
 //! to generate `rust_tooner.json` and an optional zero-Flash `.rust_tooner (INFO)`
 //! ELF section without pulling any Cortex-M HAL / `ecu-bsp-*` crate into host builds.
 
+use crate::blackbox::BlackboxBackendKind;
 use crate::rtm::RtmTaskSpec;
 
 /// Hardware target & calibration Flash geometry descriptor for an STM32 BSP.
@@ -326,6 +327,7 @@ pub enum ToonerTab {
     RamWatch,
     Rtm,
     BenchDiff,
+    Blackbox,
     SwdConsole,
 }
 
@@ -337,6 +339,7 @@ impl ToonerTab {
             Self::RamWatch => "ram_watch",
             Self::Rtm => "rtm",
             Self::BenchDiff => "bench_diff",
+            Self::Blackbox => "blackbox",
             Self::SwdConsole => "swd_console",
         }
     }
@@ -379,6 +382,35 @@ impl ToonerVizSpec {
     }
 }
 
+
+/// Known log file extension / decoder mapping emitted into `rust_tooner.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlackboxFileTypeSpec {
+    /// File extension without leading dot (e.g. `"clg"`, `"defmt"`, `"bin"`).
+    pub ext: &'static str,
+    /// Human-readable label shown in `RustTooner`.
+    pub label: &'static str,
+    /// Decoder name understood by `RustTooner` (`"raw"`, `"defmt"`, etc.).
+    pub decoder: &'static str,
+}
+
+impl BlackboxFileTypeSpec {
+    pub const fn new(ext: &'static str, label: &'static str, decoder: &'static str) -> Self {
+        Self { ext, label, decoder }
+    }
+}
+
+/// Optional black-box log SWD mailbox descriptor emitted into `rust_tooner.json`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToonerBlackboxSpec {
+    pub ctrl_symbol: &'static str,
+    pub buf_symbol: &'static str,
+    pub chunk_capacity: u32,
+    pub backend: BlackboxBackendKind,
+    pub default_download_dir: &'static str,
+    pub file_types: &'static [BlackboxFileTypeSpec],
+}
+
 /// Top-level ECU project specification emitted by `ecu-tooner-gen` into `rust_tooner.json`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ToonerEcuSpec {
@@ -394,5 +426,6 @@ pub struct ToonerEcuSpec {
     pub rtm_symbol: Option<&'static str>,
     pub rtm_tasks: &'static [RtmTaskSpec],
     pub calibration: Option<ToonerCalSpec>,
+    pub blackbox: Option<ToonerBlackboxSpec>,
     pub visualization: ToonerVizSpec,
 }

@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use ecu_core::crc::crc32_ieee;
-use ecu_core::tooner::{CalAxisSpec, CalScalarKind, ToonerCalSpec, ToonerEcuSpec};
+use ecu_core::tooner::{CalAxisSpec, CalScalarKind, ToonerBlackboxSpec, ToonerCalSpec, ToonerEcuSpec};
 use serde_json::{json, Value};
 
 /// Validates a [`ToonerEcuSpec`] for internal consistency, bounds, offsets, and CRC-32.
@@ -28,6 +28,34 @@ pub fn validate_ecu_spec(spec: &ToonerEcuSpec) -> Result<(), String> {
     }
     if let Some(ref cal) = spec.calibration {
         validate_cal_spec(cal)?;
+    }
+    if let Some(ref bb) = spec.blackbox {
+        validate_blackbox_spec(bb)?;
+    }
+    Ok(())
+}
+
+
+fn validate_blackbox_spec(bb: &ToonerBlackboxSpec) -> Result<(), String> {
+    if bb.ctrl_symbol.trim().is_empty() {
+        return Err("blackbox.ctrl_symbol must not be empty".into());
+    }
+    if bb.buf_symbol.trim().is_empty() {
+        return Err("blackbox.buf_symbol must not be empty".into());
+    }
+    if bb.chunk_capacity < 64 || (bb.chunk_capacity % 4) != 0 {
+        return Err(format!(
+            "blackbox.chunk_capacity {} must be >= 64 and 4-byte aligned",
+            bb.chunk_capacity
+        ));
+    }
+    for ft in bb.file_types {
+        if ft.ext.trim().is_empty() {
+            return Err("blackbox.file_types[].ext must not be empty".into());
+        }
+        if ft.decoder.trim().is_empty() {
+            return Err(format!("blackbox.file_types['{}'].decoder must not be empty", ft.ext));
+        }
     }
     Ok(())
 }
@@ -349,6 +377,28 @@ pub fn to_manifest_json(spec: &ToonerEcuSpec) -> Result<String, String> {
         })
     });
 
+    let blackbox_json = spec.blackbox.as_ref().map(|bb| {
+        let file_types: Vec<Value> = bb
+            .file_types
+            .iter()
+            .map(|ft| {
+                json!({
+                    "ext": ft.ext,
+                    "label": ft.label,
+                    "decoder": ft.decoder
+                })
+            })
+            .collect();
+        json!({
+            "ctrl_symbol": bb.ctrl_symbol,
+            "buf_symbol": bb.buf_symbol,
+            "chunk_capacity": bb.chunk_capacity,
+            "backend": bb.backend.as_str(),
+            "default_download_dir": bb.default_download_dir,
+            "file_types": file_types
+        })
+    });
+
     let watches: Vec<Value> = spec
         .visualization
         .watches
@@ -378,6 +428,7 @@ pub fn to_manifest_json(spec: &ToonerEcuSpec) -> Result<String, String> {
         },
         "rtm": rtm_json,
         "calibration": cal_json,
+        "blackbox": blackbox_json,
         "visualization": {
             "default_tab": spec.visualization.default_tab.as_str(),
             "rate_hz": spec.visualization.rate_hz,
@@ -445,6 +496,7 @@ fn _keep_scalar_kind_imported(_: CalScalarKind) {}
 mod tests {
     use super::*;
     use ecu_core::rtm::RtmTaskSpec;
+    use ecu_core::blackbox::BlackboxBackendKind;
     use ecu_core::tooner::*;
 
     const fn make_valid_16b_cal(magic: u32, ver: u16, led_ms: u16) -> [u8; 16] {
@@ -540,6 +592,20 @@ mod tests {
                 curves_1d: &[],
                 transfer_windows: &[],
             }),
+            blackbox: Some(ToonerBlackboxSpec {
+                ctrl_symbol: "BLACKBOX_SWD_CTRL",
+                buf_symbol: "BLACKBOX_SWD_BUF",
+                chunk_capacity: 4096,
+                backend: BlackboxBackendKind::Fat32Sd,
+                default_download_dir: "logs",
+                file_types: {
+                    static FT: [BlackboxFileTypeSpec; 2] = [
+                        BlackboxFileTypeSpec::new("clg", "CAN Binary Log (.clg)", "raw"),
+                        BlackboxFileTypeSpec::new("defmt", "defmt Log (.defmt)", "defmt"),
+                    ];
+                    &FT
+                },
+            }),
             visualization: ToonerVizSpec::default_for(&WATCHES),
         };
         let json_f103 = to_manifest_json(&f103_spec).expect("valid f103 manifest");
@@ -547,6 +613,9 @@ mod tests {
         assert_eq!(parsed["manifest_version"], 1);
         assert_eq!(parsed["target"]["chip"], "STM32F103C8Tx");
         assert_eq!(parsed["calibration"]["flash_addr"], "0x0800FC00");
+        assert_eq!(parsed["blackbox"]["backend"], "fat32_sd");
+        assert_eq!(parsed["blackbox"]["chunk_capacity"], 4096);
+        assert_eq!(parsed["blackbox"]["file_types"][0]["ext"], "clg");
 
         // Telemetry-only F042 node (calibration = None)
         let f042_spec = ToonerEcuSpec {
@@ -562,6 +631,7 @@ mod tests {
             rtm_symbol: Some("RTM_LIVE_RAM"),
             rtm_tasks: &TASKS,
             calibration: None,
+            blackbox: None,
             visualization: ToonerVizSpec::default_for(&WATCHES),
         };
         let json_f042 = to_manifest_json(&f042_spec).expect("valid f042 manifest");
@@ -627,6 +697,7 @@ mod tests {
                 curves_1d: &[],
                 transfer_windows: &[],
             }),
+            blackbox: None,
             visualization: ToonerVizSpec::default_for(&[]),
         };
         assert!(validate_ecu_spec(&spec).is_err());
