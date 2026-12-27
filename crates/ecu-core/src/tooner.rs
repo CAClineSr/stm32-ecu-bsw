@@ -38,7 +38,7 @@ pub const TOONER_BSP_H723: BspToonerSpec = BspToonerSpec {
     cal_flash_write_align: 32,
     cal_flash_section: ".cal_flash",
     cal_flash_label: "Sector 7 CAL_FLASH",
-    default_swd_speed_khz: 4000,
+    default_swd_speed_khz: 8000,
     connect_under_reset: false,
 };
 
